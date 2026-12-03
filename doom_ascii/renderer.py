@@ -355,15 +355,21 @@ class Renderer:
             self._character_select(game, cells)
             return self.serialize(cells)
 
+        if game.state == 'difficulty_select':
+            cells = self._cells()
+            self._dim(cells, 0.5)
+            self._difficulty_select(game, cells)
+            return self.serialize(cells)
+
         self._floor_ceiling(game)
         self._walls(game)
         self._sprites(game)
         self._draw_damage_numbers(game)
         self._weapon(game)
         cells = self._cells()
-        if game.state == 'character_select':
+        if game.state == 'difficulty_select':
             self._dim(cells, 0.5)
-            self._character_select(game, cells)
+            self._difficulty_select(game, cells)
             return self.serialize(cells)
         if game.state in ('title', 'briefing'):
             self._dim(cells, 0.45)
@@ -1161,6 +1167,52 @@ class Renderer:
         for i, ch in enumerate(spin_display):
             if 0 <= spin_y < self.rows and 0 <= spin_x + i < self.cols:
                 cells[spin_y][spin_x + i] = (ch, cls['color'], 0x040a06)
+
+    def _difficulty_select(self, game, cells):
+        from .config import DIFFICULTY_NAMES, CHARACTER_CLASSES
+        idx = game.difficulty_select_idx
+        name = DIFFICULTY_NAMES[idx]
+        
+        lines = [
+            ('SELECT DIFFICULTY', 0xffd24a),
+            ('', 0),
+            (name, 0xffd24a),
+            ('', 0),
+        ]
+        
+        # Difficulty descriptions
+        descs = {
+            0: "Extra ammo, weak enemies. For beginners.",
+            1: "Standard experience. Balanced challenge.",
+            2: "Less ammo, tougher, faster enemies. Hardcore.",
+        }
+        lines.append((descs.get(idx, ''), 0x9ad0ff))
+        lines.append(('', 0))
+        
+        # Show stat multipliers
+        from . import config as C
+        lines += [
+            ('ENEMY HP   %.0f%%' % (C.DIFFICULTY_ENEMY_HP_MULT[idx] * 100), 0xd8d8e0),
+            ('ENEMY DMG  %.0f%%' % (C.DIFFICULTY_ENEMY_DMG_MULT[idx] * 100), 0xd8d8e0),
+            ('ENEMY SPD  %.0f%%' % (C.DIFFICULTY_ENEMY_SPEED_MULT[idx] * 100), 0xd8d8e0),
+            ('AMMO MULT  %.2fx' % C.DIFFICULTY_AMMO_MULT[idx], 0xd8d8e0),
+            ('', 0),
+        ]
+        
+        # Show all options with highlight
+        for i, dname in enumerate(DIFFICULTY_NAMES):
+            prefix = '> ' if i == idx else '  '
+            color = 0xffd24a if i == idx else 0x7a7a92
+            lines.append(('%s%s' % (prefix, dname), color))
+        
+        lines += [
+            ('', 0),
+            ('W/S or UP/DOWN to select', 0x9ad0ff),
+            ('ENTER to confirm', 0xffe066),
+            ('ESC to quit', 0x9ad0ff),
+        ]
+        
+        self._panel(cells, lines, border=0xffd24a, bg=0x040a06)
 
     def _draw_portrait_sprite(self, cells, tex, panel_top, panel_left, panel_w, panel_h, border_color):
         """Draw a portrait sprite into the panel area using half-block rendering."""

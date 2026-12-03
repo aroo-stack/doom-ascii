@@ -91,6 +91,8 @@ class Game:
         self.selected_character = cfg.get("character", "marine")
         self.char_select_order = ['marine', 'scout', 'heavy', 'tech']
         self.char_select_idx = self.char_select_order.index(self.selected_character)
+        self.difficulty = cfg["difficulty"]
+        self.difficulty_select_idx = self.difficulty
         self.minimap = True
         self.automap = False
         self.msg = ''
@@ -863,6 +865,17 @@ class Game:
             elif enter:
                 self.selected_character = self.char_select_order[self.char_select_idx]
                 config_manager.config["character"] = self.selected_character
+                config_manager.save()
+                self.state = 'difficulty_select'
+            return True
+        if self.state == 'difficulty_select':
+            if inp.hit('up') or inp.hit('w'):
+                self.difficulty_select_idx = (self.difficulty_select_idx - 1) % len(C.DIFFICULTY_NAMES)
+            elif inp.hit('down') or inp.hit('s'):
+                self.difficulty_select_idx = (self.difficulty_select_idx + 1) % len(C.DIFFICULTY_NAMES)
+            elif enter:
+                self.difficulty = self.difficulty_select_idx
+                config_manager.config["difficulty"] = self.difficulty
                 config_manager.save()
                 self.load_level('e1m1')
             return True
