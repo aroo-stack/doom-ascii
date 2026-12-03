@@ -275,8 +275,7 @@ class LoadingScreen:
                 step_fn()
             return True
         
-        # Enter alt screen
-        self.out.write(self._alt_screen_on().encode('utf-8'))
+        # Clear screen and hide cursor (game will handle alt screen)
         self.out.write(self._clear().encode('utf-8'))
         self.out.write(self._hide_cursor().encode('utf-8'))
         self.out.flush()
@@ -330,7 +329,7 @@ class LoadingScreen:
         # Melt transition
         self._melt_transition(cells)
         
-        # Exit alt screen (handled by game renderer)
+        # Show cursor (game will handle alt screen exit)
         self.out.write(self._show_cursor().encode('utf-8'))
         self.out.flush()
         

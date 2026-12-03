@@ -857,7 +857,6 @@ class Game:
         if inp.hit('ESC') or inp.hit('\x03'):
             return False
         enter = inp.hit('\r') or inp.hit('\n') or inp.hit(' ')
-        
         if self.state == 'character_select':
             if inp.hit('up') or inp.hit('w'):
                 self.char_select_idx = (self.char_select_idx - 1) % len(self.char_select_order)
@@ -878,7 +877,7 @@ class Game:
                 self.difficulty = self.difficulty_select_idx
                 config_manager.config["difficulty"] = self.difficulty
                 config_manager.save()
-                self.state = 'loading'
+                self.load_level('e1m1')
             return True
         if self.state == 'title':
             if enter:
