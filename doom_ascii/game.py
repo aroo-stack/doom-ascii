@@ -878,7 +878,7 @@ class Game:
                 self.difficulty = self.difficulty_select_idx
                 config_manager.config["difficulty"] = self.difficulty
                 config_manager.save()
-                self.load_level('e1m1')
+                self.state = 'loading'
             return True
         if self.state == 'title':
             if enter:
