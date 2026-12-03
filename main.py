@@ -248,12 +248,19 @@ def main(argv=None):
               (ms, fps, cols, rows))
         return 0
 
+    # Enter alt screen for selection screens
+    out = sys.stdout.buffer
+    out.write(b'\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J')
+    out.flush()
+
     # Run character/difficulty selection first
     while game.state in ('character_select', 'difficulty_select'):
         game.input.poll()
         if not game.handle_global_input():
             return 0
-        game.draw()
+        frame = game.draw()
+        out.write(frame.encode('utf-8'))
+        out.flush()
         time.sleep(1/60)
 
     # Now we have class and difficulty selected
