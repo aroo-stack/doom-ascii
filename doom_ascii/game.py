@@ -858,27 +858,11 @@ class Game:
             return False
         enter = inp.hit('\r') or inp.hit('\n') or inp.hit(' ')
         
-        # Auto-advance flags for character and difficulty selection
-        if not hasattr(self, '_auto_char_done'):
-            self._auto_char_done = False
-        if not hasattr(self, '_auto_diff_done'):
-            self._auto_diff_done = False
-        
         if self.state == 'character_select':
-            # Auto-confirm if config has a valid character and user hasn't interacted
-            if not self._auto_char_done and self.selected_character in self.char_select_order:
-                self.char_select_idx = self.char_select_order.index(self.selected_character)
-                config_manager.config["character"] = self.selected_character
-                config_manager.save()
-                self.state = 'difficulty_select'
-                self._auto_char_done = True
-                return True
             if inp.hit('up') or inp.hit('w'):
                 self.char_select_idx = (self.char_select_idx - 1) % len(self.char_select_order)
-                self._auto_char_done = True
             elif inp.hit('down') or inp.hit('s'):
                 self.char_select_idx = (self.char_select_idx + 1) % len(self.char_select_order)
-                self._auto_char_done = True
             elif enter:
                 self.selected_character = self.char_select_order[self.char_select_idx]
                 config_manager.config["character"] = self.selected_character
@@ -886,20 +870,10 @@ class Game:
                 self.state = 'difficulty_select'
             return True
         if self.state == 'difficulty_select':
-            # Auto-confirm difficulty from config
-            if not self._auto_diff_done and 0 <= self.difficulty < len(C.DIFFICULTY_NAMES):
-                self.difficulty_select_idx = self.difficulty
-                config_manager.config["difficulty"] = self.difficulty
-                config_manager.save()
-                self.load_level('e1m1')
-                self._auto_diff_done = True
-                return True
             if inp.hit('up') or inp.hit('w'):
                 self.difficulty_select_idx = (self.difficulty_select_idx - 1) % len(C.DIFFICULTY_NAMES)
-                self._auto_diff_done = True
             elif inp.hit('down') or inp.hit('s'):
                 self.difficulty_select_idx = (self.difficulty_select_idx + 1) % len(C.DIFFICULTY_NAMES)
-                self._auto_diff_done = True
             elif enter:
                 self.difficulty = self.difficulty_select_idx
                 config_manager.config["difficulty"] = self.difficulty
