@@ -8,6 +8,7 @@ Usage:
     python3 main.py --selftest      # map + runtime smoke test
     python3 main.py --input-test    # show what keys/mouse your terminal sends
     python3 main.py --profile 1000  # profile N frames and print stats
+    python3 main.py --skip-intro    # skip loading screen
 """
 
 import argparse
@@ -18,7 +19,8 @@ import time
 from doom_ascii import config as C
 from doom_ascii.game import Game
 from doom_ascii.input import Input
-from doom_ascii.map_data import (LOGS, TILE_DOOR, TILE_DOOR_BLUE, TILE_DOOR_RED,
+from doom_ascii.loading import run_loading_sequence
+from doom_ascii.map_data import (LEVELS, LOGS, TILE_DOOR, TILE_DOOR_BLUE, TILE_DOOR_RED,
                                  TILE_EMPTY, flood_fill_reachable, parse_map)
 
 
@@ -223,6 +225,8 @@ def main(argv=None):
     ap.add_argument('--selftest', action='store_true', help='run smoke tests')
     ap.add_argument('--input-test', action='store_true',
                     help='show raw keys/mouse events from this terminal')
+    ap.add_argument('--skip-intro', action='store_true',
+                    help='skip loading screen and melt transition')
     args = ap.parse_args(argv)
 
     if args.selftest:
@@ -243,6 +247,65 @@ def main(argv=None):
         print('render+update: %.2f ms/frame  (%.1f fps) at %dx%d' %
               (ms, fps, cols, rows))
         return 0
+
+    # Run character/difficulty selection first
+    while game.state in ('character_select', 'difficulty_select'):
+        game.input.poll()
+        if not game.handle_global_input():
+            return 0
+        game.draw()
+        time.sleep(1/60)
+
+    # Now we have class and difficulty selected
+    class_id = game.selected_character
+    difficulty = game.difficulty
+    
+    # Determine episode and level name from current level
+    level_id = game.current_level_id
+    level = LEVELS.get(level_id)
+    if level:
+        level_name = level.name
+        if level_id.startswith('e1'):
+            episode = 1
+        elif level_id.startswith('e2'):
+            episode = 2
+        elif level_id.startswith('e3'):
+            episode = 3
+        else:
+            episode = 1
+    else:
+        level_name = 'E1M1: PHOBOS RELAY'
+        episode = 1
+
+    # Define initialization steps for loading screen
+    # These run during the loading screen with progress updates
+    def step_raycast():
+        game.renderer._build_ray_cache()
+    
+    def step_level_load():
+        game.load_level(level_id)
+    
+    def step_textures():
+        game.renderer._build_shaded_walls()
+        game.renderer._build_shaded_sprites()
+    
+    def step_entities():
+        # Enemies/items already spawned in load_level
+        pass
+    
+    def step_finalize():
+        game.renderer._precache_ansi()
+
+    init_steps = [
+        ('Building raycast tables...', step_raycast),
+        ('Loading level geometry...', step_level_load),
+        ('Pre-shading wall textures...', step_textures),
+        ('Spawning enemies (Imp/Demon)...', step_entities),
+        ('Finalizing renderer...', step_finalize),
+    ]
+
+    run_loading_sequence(cols, rows, class_id, difficulty, episode, level_name,
+                         init_steps, args.skip_intro)
 
     game.run()
     return 0

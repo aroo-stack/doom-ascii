@@ -74,6 +74,24 @@ class Renderer:
         self._ansi_bg_cache = {}
         # Pre-compute cursor position strings
         self._cursor_strings = ['\x1b[%d;1H' % (r + 1) for r in range(rows)]
+        
+        # Precache ANSI sequences for common colors
+        self._precache_ansi()
+
+    def _precache_ansi(self):
+        """Pre-generate ANSI escape sequences for frequently used colors."""
+        # Common HUD/UI colors
+        common_colors = [
+            0x000000, 0xffffff, 0xff5a5a, 0x6aa8ff, 0xffd24a, 0x6aff8a,
+            0x4ade80, 0x60a5fa, 0xfbbf24, 0xa78bfa, 0x00ff88, 0xffaa00,
+            0xff3333, 0xd8d8e0, 0x9ad0ff, 0x7a7a92, 0x0a0a12, 0x040a06,
+            0x050508, 0x080a0f, 0x1a1a24, 0x241814, 0x38281c, 0x403020,
+        ]
+        for color in common_colors:
+            r, g, b = (color >> 16) & 255, (color >> 8) & 255, color & 255
+            self._ansi_fg_cache[color] = f'\033[38;2;{r};{g};{b}m'
+            self._ansi_bg_cache[color] = f'\033[48;2;{r};{g};{b}m'
+        self._ansi_reset = '\033[0m'
 
     def _build_ray_cache(self):
         """Precompute camera basis vectors and per-column cam values for discrete angles."""
