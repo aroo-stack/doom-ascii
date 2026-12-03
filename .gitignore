@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.env
+*.log
+.DS_Store
+.save.json
+~/.doom_ascii_config.json
